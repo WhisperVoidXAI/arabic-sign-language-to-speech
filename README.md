@@ -1,68 +1,72 @@
+<div align="center">
+
 # 🤟 Sign ➜ Speech Studio
-### نظام ذكاء اصطناعي يحوّل لغة الإشارة إلى صوت مسموع
+
+**Real-time hand-sign recognition that speaks Arabic — any webcam, no special hardware.**
+
+**نظام ذكاء اصطناعي يحوّل إشارات اليد إلى صوت عربي مسموع في الوقت الحقيقي**
+
+[![CI](https://github.com/WhisperVoidXAI/arabic-sign-language-to-speech/actions/workflows/ci.yml/badge.svg)](https://github.com/WhisperVoidXAI/arabic-sign-language-to-speech/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%E2%80%933.12-blue)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-Hands-orange)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.x-5C3EE8)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+</div>
+
+---
 
 <div dir="rtl">
 
-أرفع يدك بإشارة… فيتعرّف الكمبيوتر عليها وينطقها بصوت عربي.
-مشروع بسيط ومفتوح المصدر هدفه أن يكون **جسراً بين الصمّ والأشخاص الذين لا يعرفون لغة الإشارة**، ونقطة بداية لكل من يريد أن يتعلّم الرؤية الحاسوبية عملياً.
-
----
-
 ## ✨ ماذا يفعل المشروع؟
 
-- 📷 يتابع يدك مباشرة من الكاميرا.
-- ✋ يحدّد **21 نقطة** تمثّل مفاصل اليد.
-- 🧠 يتعرّف على الإشارة التي علّمته إياها.
-- 🔊 ينطق الكلمة بصوت عربي.
-- 🖥️ يعرض كل شيء في نافذة واحدة: الكاميرا + لوحة جانبية بالعربي.
+ارفع يدك بإشارة، فيتعرّف الكمبيوتر عليها وينطقها بصوت عربي.
+المشروع مفتوح المصدر وهدفه أن يكون **جسرًا بين الصمّ والأشخاص الذين لا يعرفون لغة الإشارة**، ونقطة بداية عملية لتعلّم الرؤية الحاسوبية.
 
-الإشارات الجاهزة في الكود: **مرحبا، نعم، لا، شكراً، أحبك، من فضلك، آسف، وداعاً** (وتستطيع تغييرها بسهولة).
+- 📷 يتتبّع يدك مباشرة من أي كاميرا (ويكتشف الكاميرا المتاحة تلقائيًا).
+- ✋ يحدّد **21 نقطة** تمثّل مفاصل اليد.
+- 🧠 يتعرّف على الإشارات التي علّمته إياها بنفسك خلال ثوانٍ، **بدون تدريب نموذج**.
+- 🤚 يعمل باليد اليمنى واليسرى.
+- 🔊 ينطق الكلمة بصوت عربي، دون أن تتجمّد الكاميرا.
+- 🖥️ واجهة واحدة: الكاميرا ولوحة جانبية عربية تعرض الكلمة ونسبة الثقة وحالة كل إشارة.
+
+الإشارات الافتراضية: **مرحبا، نعم، لا، شكراً، أحبك، من فضلك، آسف، وداعاً**. يمكنك تغييرها من ملف دون تعديل الكود.
 
 ---
 
-## 🧠 كيف يعمل؟ (بشكل مبسّط)
+## 🧠 كيف يعمل؟
 
 ```
-الكاميرا ➜ MediaPipe Hands ➜ 21 نقطة ➜ تحويلها لأرقام ➜ مقارنة بالأمثلة (KNN) ➜ الكلمة ➜ صوت (gTTS)
+الكاميرا ➜ MediaPipe Hands ➜ 21 نقطة ➜ بصمة رقمية ➜ KNN ➜ تثبيت ➜ صوت (gTTS)
 ```
 
-**1) تتبّع اليد**
-مكتبة **MediaPipe Hands** من Google تكتشف اليد في كل إطار وتعطي 21 نقطة (رسغ + 4 نقاط لكل إصبع)، لكل نقطة إحداثيات `x, y, z`.
-
-**2) تحويل اليد إلى "بصمة" رقمية**
-الدالة `landmarks_to_vector` تجعل الرسغ نقطة الأصل، ثم تقسم على حجم اليد.
-النتيجة: نفس الإشارة تعطي نفس الأرقام تقريباً **مهما كان مكان يدك أو بُعدها عن الكاميرا**.
-
-**3) التعرّف على الإشارة (KNN)**
-عندما تعلّم النظام إشارة، يحفظ **40 مثالاً** لها في الملف `signs.json`.
-عند التعرّف، يقارن يدك الحالية بكل الأمثلة، ويأخذ أقرب **5** منها، والإشارة الأكثر تكراراً بينها هي النتيجة.
-ويقارن أيضاً مع **صورة معكوسة** لليد، فتعمل الإشارة باليد اليمنى واليسرى.
-وإذا كانت يدك بعيدة عن كل الأمثلة (أكبر من `MATCH_THRESH`) لا يقول شيئاً، حتى لا يخمّن خطأ.
-
-**4) النطق بثبات**
-لا ينطق الكلمة إلا بعد أن تبقى نفس الإشارة **8 إطارات متتالية**، فلا يتكلم مع كل حركة عابرة.
-النطق يتم عبر **gTTS** في خيط (Thread) منفصل حتى لا تتجمّد الكاميرا، والأصوات تُحفظ في `tts_cache` لتعمل أسرع في المرة التالية.
+1. **تتبّع اليد:** تعطي مكتبة MediaPipe Hands في كل إطار 21 نقطة لليد، لكل منها إحداثيات `x, y, z`.
+2. **بصمة لا تتأثر بالمكان أو المسافة:** يصبح الرسغ نقطة الأصل، ثم تُقسم كل النقاط على طول راحة اليد.
+   فتعطي الإشارة نفسها الأرقام نفسها تقريبًا أينما كانت يدك وأيًا كان بُعدها عن الكاميرا.
+3. **التعرّف (KNN):** تُقارن البصمة الحالية بالأمثلة المحفوظة (40 مثالًا لكل إشارة)، ويُؤخذ تصويت أقرب 5 أمثلة.
+   وتُقارن أيضًا بصورتها المعكوسة، فتعمل الإشارة بأي يد. وإذا كانت اليد بعيدة عن كل الأمثلة فلا ينطق شيئًا بدل أن يخمّن.
+4. **النطق بثبات:** لا تُنطق الكلمة إلا بعد ثبات الإشارة **8 إطارات متتالية**، ومرة واحدة فقط لكل إشارة.
+   يتم النطق في خيط منفصل، وتُحفظ الأصوات في `tts_cache/` لتعمل فورًا في المرات التالية.
 
 ---
 
 ## ⚙️ التثبيت
 
-> ⚠️ **مهم:** المشروع يستخدم واجهة `mediapipe.solutions` التي أُزيلت من الإصدارات الحديثة لـ MediaPipe،
-> لذلك استخدم **Python 3.10 أو 3.11 أو 3.12** مع الإصدار المحدد في `requirements.txt`.
+> يتطلب **Python 3.10 أو 3.11 أو 3.12**. المشروع يستخدم واجهة `mediapipe.solutions`
+> التي أُزيلت من الإصدار 0.10.30، لذلك يحدد `requirements.txt` نطاق الإصدارات المناسب تلقائيًا.
 
 ```bash
-# 1) أنشئ بيئة افتراضية (مستحسن)
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# macOS / Linux
-source venv/bin/activate
+git clone https://github.com/WhisperVoidXAI/arabic-sign-language-to-speech.git
+cd arabic-sign-language-to-speech
 
-# 2) ثبّت المكتبات
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
-
----
 
 ## ▶️ التشغيل
 
@@ -72,83 +76,91 @@ python sign_studio.py
 
 ستفتح نافذة بملء الشاشة وسيقول البرنامج **"جاهز"**.
 
-> 📷 إذا ظهرت رسالة `Camera not found` غيّر السطر في أعلى الكود:
-> `CAMERA_INDEX = 0` (للكاميرا المدمجة) أو `1` (لكاميرا خارجية).
+### خيارات سطر الأوامر
 
----
+| الخيار | الوصف |
+|---|---|
+| `--camera 1` | اختيار كاميرا معيّنة (الافتراضي: أول كاميرا تعمل) |
+| `--labels examples/labels.txt` | ملف إشاراتك (سطر لكل إشارة، حتى 9 إشارات)، أو ملف JSON |
+| `--model my_signs.json` | مكان حفظ الإشارات المتعلَّمة |
+| `--threshold 0.5` | أقل = أدق وأكثر تشددًا، أكبر = يتعرّف بسهولة أكبر |
+| `--stable-frames 8` | عدد الإطارات قبل النطق |
+| `--samples 40` | عدد الأمثلة لكل إشارة عند التعليم |
+| `--lang en` | لغة النطق |
+| `--windowed` | التشغيل في نافذة بدل ملء الشاشة |
 
 ## 🎮 أزرار التحكم
 
 | الزر | الوظيفة |
-|------|---------|
-| `T` | وضع التعليم (اختر بعده رقم الإشارة من القائمة) |
+|---|---|
+| `T` | وضع التعليم (ثم اختر رقم الإشارة) |
 | `1` – `9` | اختيار الإشارة التي تريد تعليمها |
 | `S` | حفظ الإشارات |
-| `C` | مسح كل الإشارات المحفوظة |
-| `F` | تشغيل/إلغاء ملء الشاشة |
-| `Q` | خروج |
+| `C` | مسح كل الإشارات |
+| `F` | تشغيل أو إلغاء ملء الشاشة |
+| `Q` / `Esc` | خروج |
 
----
-
-## 🧑‍🏫 كيف تعلّم النظام إشارة جديدة؟
+## 🧑‍🏫 تعليم إشارة جديدة
 
 1. اضغط `T`.
-2. اضغط رقم الإشارة من القائمة الظاهرة في اللوحة (مثلاً `1` لـ "مرحبا").
-3. اثبت على الإشارة أمام الكاميرا حتى يمتلئ الشريط **40/40**.
-4. يحفظ تلقائياً ويعود لوضع التعرّف. جرّب الإشارة وسيقولها! 🔊
-
-**نصيحة:** أثناء التعليم حرّك يدك قليلاً (اقترب، ابتعد، أمِل يدك قليلاً) ليتعلّم النظام الإشارة من زوايا مختلفة.
+2. اضغط رقم الإشارة من القائمة (مثلًا `1` لـ "مرحبا").
+3. اثبت على الإشارة أمام الكاميرا حتى يمتلئ الشريط **40/40**، وحرّك يدك قليلًا (اقترب وابتعد وأمِلها) ليتعلّم من زوايا مختلفة.
+4. يحفظ البرنامج تلقائيًا، وينطق اسم الإشارة، ثم يعود إلى وضع التعرّف.
 
 ---
 
-## 🛠️ تخصيص الإعدادات
+## 📁 هيكل المشروع
 
-كلها في أعلى ملف `sign_studio.py`:
-
-| المتغيّر | القيمة | ماذا يعني |
-|---------|--------|-----------|
-| `LABELS` | 8 كلمات | أسماء الإشارات (حتى 9) |
-| `CAMERA_INDEX` | `1` | رقم الكاميرا |
-| `K` | `5` | عدد الأمثلة الأقرب التي يصوّت بينها KNN |
-| `MATCH_THRESH` | `0.60` | أقل = أدق وأكثر تشدداً، أكبر = يتعرّف أسهل لكن قد يخطئ |
-| `STABLE_FRAMES` | `8` | عدد الإطارات قبل النطق |
-| `SAMPLES_PER_SIGN` | `40` | عدد الأمثلة لكل إشارة عند التعليم |
-
----
-
-## 📁 ملفات المشروع
+</div>
 
 ```
-sign-to-speech/
-├── sign_studio.py     # الكود الكامل للمشروع
-├── requirements.txt   # المكتبات المطلوبة
-├── README.md          # هذا الملف
-├── signs.json         # (يُنشأ تلقائياً) الإشارات التي علّمتها
-└── tts_cache/         # (يُنشأ تلقائياً) ملفات الصوت
+arabic-sign-language-to-speech/
+├── sign_studio.py          # launcher: python sign_studio.py
+├── sign_speech/
+│   ├── app.py              # camera loop, teach / recognise modes, key handling
+│   ├── features.py         # landmarks → invariant 63-d vector, mirroring
+│   ├── classifier.py       # KNN sign bank, atomic JSON save, v1 file compatibility
+│   ├── stabilizer.py       # speak once, only after N stable frames
+│   ├── speech.py           # background gTTS + pygame, cache, offline fallback
+│   ├── ui.py               # Arabic RTL side panel (Pillow)
+│   └── config.py           # defaults + command-line options
+├── examples/labels.txt     # custom label file example
+└── tests/                  # pytest (no camera or MediaPipe needed)
 ```
 
----
+<div dir="rtl">
+
+## 🧪 الاختبارات
+
+</div>
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pytest
+```
+
+<div dir="rtl">
+
+تغطي الاختبارات ثبات البصمة عند تحريك اليد أو تكبيرها، والتعرّف وعكس اليد، ورفض الإشارات غير المعروفة،
+والحفظ والتحميل (بما في ذلك ملفات الإصدار الأول)، ومنطق النطق، والإعدادات، ورسم الواجهة.
 
 ## 🚧 حدود المشروع الحالية
 
-- يتعرّف على **إشارات ثابتة بيد واحدة** فقط (وليس الإشارات المتحركة أو باليدين).
-- النطق عبر gTTS يحتاج **اتصالاً بالإنترنت** في أول مرة لكل كلمة.
+- يتعرّف على **إشارات ثابتة بيد واحدة** فقط، وليس الإشارات المتحركة أو باليدين.
+- يحتاج gTTS إلى **اتصال بالإنترنت** في أول مرة تُنطق فيها كل كلمة. إذا ثبّتَّ `pyttsx3` فسيُستخدم تلقائيًا عند عدم وجود إنترنت.
 - لغة الإشارة الحقيقية أغنى بكثير (حركة، تعابير وجه، يدان)، وهذا المشروع خطوة تعليمية أولى.
 
 ## 💡 أفكار للتطوير
 
-- دعم **الإشارات المتحركة** باستخدام نموذج تسلسلي (LSTM / Transformer).
-- دعم **اليدين** معاً.
-- تكوين **جُمل كاملة** من عدة إشارات.
-- نطق **بدون إنترنت** (مثلاً pyttsx3 أو نموذج TTS محلي).
+- دعم **الإشارات المتحركة** بنموذج تسلسلي (LSTM / Transformer).
+- دعم **اليدين** معًا.
+- تكوين **جمل كاملة** من عدة إشارات.
 - تطبيق جوال.
 
----
+## 🤝 المساهمة
 
-## 🤝 ساهم
-
-الأفكار والتحسينات مرحّب بها. افتح Issue أو Pull Request.
-وإذا أفادك المشروع لا تنسَ ⭐ للمستودع ومتابعة الصفحة على إنستقرام لمشاريع ذكاء اصطناعي جديدة.
+الأفكار والتحسينات مرحّب بها. افتح Issue أو Pull Request، وإذا أفادك المشروع فلا تنسَ ⭐.
 
 </div>
 
@@ -156,15 +168,20 @@ sign-to-speech/
 
 ## English summary
 
-**Sign ➜ Speech Studio** is a small, open-source Python app that recognizes static hand signs from a webcam and speaks them aloud in Arabic.
+**Sign ➜ Speech Studio** recognises static hand signs from any webcam and speaks them aloud in Arabic.
 
-- **Hand tracking:** MediaPipe Hands, 21 landmarks per frame
-- **Features:** landmarks normalized relative to the wrist and hand size, so position and distance don't matter
-- **Classifier:** K-nearest neighbours (K=5) over 40 recorded samples per sign, with mirror matching so it works for either hand
-- **Speech:** gTTS played through pygame on a background thread, with a local cache
-- **UI:** OpenCV window with an Arabic side panel (arabic_reshaper + python-bidi)
+- **Tracking:** MediaPipe Hands, 21 landmarks per frame
+- **Features:** wrist-centred, scale-normalised 63-d vector (position and distance invariant)
+- **Classifier:** KNN (k=5) over 40 samples per sign, mirror matching for either hand, distance threshold to reject unknown poses
+- **Speech:** gTTS + pygame on a background thread with an on-disk cache and an optional offline `pyttsx3` fallback; each sign is spoken once after it is held for 8 frames
+- **UI:** OpenCV window with a right-to-left Arabic side panel
+- **Engineering:** modular package, CLI options, camera auto-detection, atomic saves, unit tests and CI
 
 ```bash
 pip install -r requirements.txt   # Python 3.10 – 3.12
-python sign_studio.py             # T = teach, 1-9 = pick sign, S = save, C = clear, F = fullscreen, Q = quit
+python sign_studio.py --help
 ```
+
+## License
+
+[MIT](LICENSE)

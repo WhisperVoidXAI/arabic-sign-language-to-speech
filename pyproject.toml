@@ -1,0 +1,21 @@
+[project]
+name = "sign-language-to-speech"
+version = "2.0.0"
+description = "Real-time hand-sign recognition that speaks Arabic — MediaPipe + KNN + gTTS, no special hardware."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "MIT" }
+
+[project.scripts]
+sign-studio = "sign_speech.__main__:main"
+
+[tool.ruff]
+line-length = 115
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["RUF001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
